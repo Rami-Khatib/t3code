@@ -105,6 +105,7 @@ export function PairingRouteSurface({
             autoCapitalize="none"
             autoComplete="off"
             autoCorrect="off"
+            dir="ltr"
             disabled={isSubmitting}
             nativeInput
             onChange={(event) => setCredential(event.currentTarget.value)}

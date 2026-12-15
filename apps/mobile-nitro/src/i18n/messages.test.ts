@@ -44,6 +44,61 @@ describe("mobile-nitro i18n (GT v12)", () => {
     expect(ask(new Intl.PluralRules("en"))).toEqual(["one", "other"]);
     expect(ask(new Intl.PluralRules("en", { type: "ordinal" }))).toEqual(["one", "two"]);
     expect(ask(new Intl.PluralRules("ru"))).toEqual(["one", "few"]);
+    const arabic = new Intl.PluralRules("ar");
+    expect([0, 1, 2, 3, 11, 100].map((count) => arabic.select(count))).toEqual([
+      "zero",
+      "one",
+      "two",
+      "few",
+      "many",
+      "other",
+    ]);
     expect(new Intl.PluralRules("en", { minimumFractionDigits: 1 }).select(1)).toBe("other");
+  });
+
+  it("loads the Arabic catalog for an Arabic device language", async () => {
+    await applyLanguage("system", ["ar-PS", "en-US"]);
+    expect(m(msg("Cancel"))).toBe("إلغاء");
+    expect(m(msg({ context: "pairing code field" })`Code`)).toBe("رمز الربط");
+    expect(m(msg`Thread on ${{ machine: "S23 USB" }}`)).toBe("محادثة في S23 USB");
+    expect(m(msg`#${{ number: 42 }} changes`)).toBe("تغييرات الطلب رقم \u2068#42\u2069");
+
+    const files = (count: number) =>
+      m(
+        msg`${plural({ count }, { one: part`${{ count }} file`, other: part`${{ count }} files` })}`,
+      );
+    expect([0, 1, 2, 3, 11, 100].map(files)).toEqual([
+      "لا ملفات",
+      "ملف واحد",
+      "ملفان",
+      "3 ملفات",
+      "11 ملفًا",
+      "100 ملف",
+    ]);
+
+    const sent = (messages: number, threads: number) =>
+      m(
+        msg`${plural(
+          { messages },
+          {
+            one: part`Sent ${{ messages }} message to ${plural(
+              { threads },
+              {
+                one: part`${{ threads }} thread`,
+                other: part`${{ threads }} threads`,
+              },
+            )}`,
+            other: part`Sent ${{ messages }} messages to ${plural(
+              { threads },
+              {
+                one: part`${{ threads }} thread`,
+                other: part`${{ threads }} threads`,
+              },
+            )}`,
+          },
+        )}`,
+      );
+    expect(sent(1, 2)).toBe("تم إرسال رسالة واحدة إلى محادثتين");
+    expect(sent(3, 11)).toBe("تم إرسال 3 رسائل إلى 11 محادثة");
   });
 });

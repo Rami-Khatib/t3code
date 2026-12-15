@@ -104,12 +104,12 @@ function MenuSearchInput({
             aria-hidden="true"
             size="md"
             tone="muted"
-            className="pointer-events-none absolute top-1.5 left-0"
+            className="pointer-events-none absolute start-0 top-1.5"
           />
         ) : (
           <SearchIcon
             aria-hidden="true"
-            className="pointer-events-none absolute top-1.5 left-0 size-4 shrink-0 text-muted-foreground/55"
+            className="pointer-events-none absolute start-0 top-1.5 size-4 shrink-0 text-muted-foreground/55"
           />
         )}
         <Input
@@ -386,7 +386,7 @@ function MenuSubTrigger({
       {...props}
     >
       {children}
-      <ChevronRightIcon className="-me-0.5 ms-auto opacity-80" />
+      <ChevronRightIcon className="-me-0.5 ms-auto opacity-80 rtl:rotate-180" />
     </MenuPrimitive.SubmenuTrigger>
   );
 }

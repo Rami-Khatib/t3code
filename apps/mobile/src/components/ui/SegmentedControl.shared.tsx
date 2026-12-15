@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { I18nManager, Platform, Pressable, View } from "react-native";
+import { Platform, Pressable, View } from "react-native";
 import Animated, {
   useAnimatedStyle,
   useDerivedValue,
@@ -7,6 +7,7 @@ import Animated, {
   withTiming,
 } from "react-native-reanimated";
 
+import { useAppLayoutDirection } from "../../i18n/layoutDirection";
 import { cn } from "../../lib/cn";
 import { segmentedControlColors } from "./segmentedControlColors";
 import { AppText } from "./AppText";
@@ -69,7 +70,7 @@ export function SegmentedControl<Value extends string | number>(
     segmentOffsets.push(runningOffset);
     runningOffset += segmentWidth;
   }
-  const direction = I18nManager.isRTL ? -1 : 1;
+  const direction = useAppLayoutDirection() === "rtl" ? -1 : 1;
   // The index animates, not the offset, so a resize moves the selection without sliding it.
   const selectedPosition = useDerivedValue(() =>
     withTiming(selectedIndex, { duration: reduceMotion ? 0 : 160 }),

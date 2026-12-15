@@ -52,6 +52,7 @@ import {
 } from "./features/settings/appearance/AppearancePreferencesProvider";
 import { RootStack, rootPathnameFromState, workspaceLocationFromState } from "./Stack";
 import { I18nProvider } from "./i18n/I18nProvider";
+import { useAppLayoutDirection } from "./i18n/layoutDirection";
 import { DEFAULT_LOCALE } from "./i18n/locales";
 import { appAtomRegistry } from "./state/atom-registry";
 import { subscribeComposerDraftModelReconciliation } from "./state/use-composer-drafts";
@@ -345,6 +346,7 @@ export default function App() {
 function AppContent() {
   const { themeAppearance } = useAppearancePreferences();
   const navigationTheme = useMobileNavigationTheme();
+  const direction = useAppLayoutDirection();
 
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- matches the Android navigation bar to the app theme, as StatusBar does for the status bar
   useEffect(() => {
@@ -362,6 +364,7 @@ function AppContent() {
       <ConnectDeviceApprovalCoordinator />
       <GestureHandlerRootView
         className="flex-1"
+        style={{ direction }}
         onTouchStartCapture={perfProbe?.touchStart}
         onTouchEndCapture={perfProbe?.touchEnd}
         onTouchCancelCapture={perfProbe?.touchEnd}
@@ -373,6 +376,7 @@ function AppContent() {
             <GlobalVoiceInputControl>
               <NativeLayoutMetricsProvider>
                 <Navigation
+                  direction={direction}
                   ref={attachRootNavigation}
                   linking={appLinking}
                   onReady={handleNavigationReady}

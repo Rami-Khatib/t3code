@@ -22,6 +22,7 @@ import android.util.TypedValue
 import android.view.Gravity
 import android.view.KeyEvent
 import android.view.MotionEvent
+import android.view.View
 import android.view.ViewConfiguration
 import android.view.inputmethod.EditorInfo
 import android.view.inputmethod.InputMethodManager
@@ -476,6 +477,8 @@ class ComposerEditText(context: Context) : EditText(context) {
     background = null
     includeFontPadding = false
     gravity = Gravity.CENTER_VERTICAL or Gravity.START
+    textDirection = View.TEXT_DIRECTION_FIRST_STRONG
+    textAlignment = View.TEXT_ALIGNMENT_TEXT_START
     inputType =
       InputType.TYPE_CLASS_TEXT or
         InputType.TYPE_TEXT_FLAG_MULTI_LINE or

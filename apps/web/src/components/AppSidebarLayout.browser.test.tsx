@@ -3,9 +3,15 @@ import { describe, expect, it, vi } from "vite-plus/test";
 
 import "~/index.css";
 
-import { render } from "../../test/render";
+import { act, render } from "../../test/render";
 import { SidebarFooter, SidebarMenu, SidebarMenuButton, SidebarMenuItem } from "./ui/sidebar";
-import { __setClientSettingsForTests } from "../hooks/useSettings";
+import {
+  ensureClientSettingsHydrated,
+  getClientSettings,
+  updateClientSettings,
+} from "../hooks/useSettings";
+import { I18nProvider } from "../i18n/I18nProvider";
+import { startI18n, whenLocaleReady } from "../i18n/runtime";
 
 vi.mock(import("../state/server"), async (original) => {
   const actual = await original();
@@ -20,6 +26,47 @@ vi.mock(import("../state/server"), async (original) => {
 vi.mock(import("./Sidebar"), () => ({ default: (() => null) as never }));
 
 import { AppSidebarLayout } from "./AppSidebarLayout";
+
+it("mirrors the sidebar in Arabic and restores its position in English", async () => {
+  await page.viewport(1280, 800);
+  await ensureClientSettingsHydrated();
+  const previousLanguage = getClientSettings().language;
+  const setLanguage = (language: string) =>
+    act(async () => {
+      await updateClientSettings({ language });
+      await whenLocaleReady();
+    });
+  startI18n();
+  try {
+    await setLanguage("ar");
+    await using screen = await render(
+      <I18nProvider>
+        <AppSidebarLayout>
+          <main />
+        </AppSidebarLayout>
+      </I18nProvider>,
+      { locale: false },
+    );
+    const sidebar = screen.container.querySelector<HTMLElement>('[data-slot="sidebar"]')!;
+    const panel = sidebar.querySelector<HTMLElement>('[data-slot="sidebar-container"]')!;
+    const toggle = screen.container.querySelector<HTMLElement>('[data-sidebar="trigger"]')!;
+    expect(document.documentElement.lang).toBe("ar");
+    expect(document.documentElement.dir).toBe("rtl");
+    expect(sidebar.dataset.side).toBe("right");
+    expect(panel.getAttribute("aria-label")).toBe("المحادثات");
+    expect(panel.getBoundingClientRect().right).toBeCloseTo(window.innerWidth);
+    expect(toggle.getBoundingClientRect().left).toBeGreaterThan(window.innerWidth / 2);
+
+    await setLanguage("en");
+    expect(document.documentElement.lang).toBe("en");
+    expect(document.documentElement.dir).toBe("ltr");
+    expect(sidebar.dataset.side).toBe("left");
+    expect(panel.getBoundingClientRect().left).toBeCloseTo(0);
+    expect(toggle.getBoundingClientRect().right).toBeLessThan(window.innerWidth / 2);
+  } finally {
+    await setLanguage(previousLanguage);
+  }
+});
 
 describe("sidebar toggle shortcut", () => {
   it("leaves the key to a focused terminal when its rule excludes terminalFocus", async () => {

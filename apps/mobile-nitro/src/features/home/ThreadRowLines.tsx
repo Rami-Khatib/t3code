@@ -10,6 +10,7 @@ import type { ReactNode } from "react";
 import { Platform } from "nitro-ui-core";
 import { Text, View } from "nitro-ui-renderer";
 
+import { useLocale } from "../../i18n/messages.ts";
 import { Icon } from "../../ui/Icon.tsx";
 import { Pressable } from "../../ui/Pressable.tsx";
 import { ProjectFavicon, type ProjectFaviconSource } from "../../ui/ProjectFavicon.tsx";
@@ -33,23 +34,25 @@ const MACHINE_SYMBOLS: Record<EnvironmentMachineKind, string> = {
 // One object per shape, so a re-rendered row hands the native view the layout it already has.
 const lineLayouts = new Map<number, ReturnType<typeof makeLineLayout>>();
 
-function makeLineLayout(isTitleLine: boolean, first: boolean, inset: boolean) {
+function makeLineLayout(isTitleLine: boolean, first: boolean, inset: boolean, rtl: boolean) {
+  const padding = inset ? PROJECT_ICON_SIZE + 8 : 0;
   return {
-    flexDirection: "row" as const,
+    flexDirection: rtl ? ("row-reverse" as const) : ("row" as const),
     alignItems: isTitleLine ? ("flex-start" as const) : ("center" as const),
     gap: 8,
     marginTop: first ? 0 : 4,
     // A kept line holds its height even when it has nothing to show.
     minHeight: isTitleLine ? TITLE_LINE_HEIGHT : METADATA_LINE_HEIGHT,
-    paddingLeft: inset ? PROJECT_ICON_SIZE + 8 : 0,
+    paddingLeft: rtl ? 0 : padding,
+    paddingRight: rtl ? padding : 0,
   };
 }
 
-function lineLayout(isTitleLine: boolean, first: boolean, inset: boolean) {
-  const key = (isTitleLine ? 4 : 0) + (first ? 2 : 0) + (inset ? 1 : 0);
+function lineLayout(isTitleLine: boolean, first: boolean, inset: boolean, rtl: boolean) {
+  const key = (rtl ? 8 : 0) + (isTitleLine ? 4 : 0) + (first ? 2 : 0) + (inset ? 1 : 0);
   let layout = lineLayouts.get(key);
   if (layout === undefined) {
-    layout = makeLineLayout(isTitleLine, first, inset);
+    layout = makeLineLayout(isTitleLine, first, inset, rtl);
     lineLayouts.set(key, layout);
   }
   return layout;
@@ -187,6 +190,7 @@ export function renderThreadRowToken(
   theme: Theme,
   /** False centers the project icon on a metadata line instead of the title's first line. */
   alignToTitleLine = true,
+  rtl = false,
 ): ReactNode {
   const fade = content.fade === true;
   const opacity = fade ? FADE_OPACITY : 1;
@@ -202,6 +206,7 @@ export function renderThreadRowToken(
           lineHeight={TITLE_LINE_HEIGHT}
           fontWeight={content.recede === true ? "regular" : "medium"}
           color={foreground}
+          textAlign={rtl && Platform.OS === "android" ? "end" : undefined}
           numberOfLines={token.form === "truncate" ? 1 : 2}
           ellipsizeMode="tail"
           {...(TITLE_TEXT_LAYOUT === undefined ? {} : { layout: TITLE_TEXT_LAYOUT })}
@@ -412,6 +417,7 @@ export function ThreadRowLines(props: {
   readonly belowTitle?: ReactNode;
 }) {
   const theme = useTheme();
+  const rtl = useLocale() === "ar";
   const { content, layout } = props;
   const status = props.status ?? null;
   const titleLine =
@@ -423,7 +429,7 @@ export function ThreadRowLines(props: {
     const node =
       token.id === "time" && status !== null
         ? status
-        : renderThreadRowToken(token, content, theme, onTitleLine);
+        : renderThreadRowToken(token, content, theme, onTitleLine, rtl);
     nodes.set(token, node);
     return node;
   };
@@ -501,6 +507,7 @@ export function ThreadRowLines(props: {
                 isTitleLine,
                 first,
                 hasLeadingProjectIcon && lineIndex > titleLineIndex,
+                rtl,
               )}
             >
               {line === errorLine && props.error ? (
@@ -512,6 +519,7 @@ export function ThreadRowLines(props: {
                     numberOfLines={1}
                     iosRenderer="core-text"
                     ellipsizeMode="tail"
+                    textAlign={rtl && Platform.OS === "android" ? "end" : undefined}
                     layout={FLEX_GROW_LAYOUT}
                   >
                     {props.error.text}

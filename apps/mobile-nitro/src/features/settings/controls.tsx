@@ -3,7 +3,7 @@ import { msg } from "gt-i18n";
 import { useState, type ReactNode } from "react";
 import { type RefreshControl, Text, TextInput, View } from "nitro-ui-renderer";
 
-import { useMessages } from "../../i18n/messages.ts";
+import { useLocale, useMessages } from "../../i18n/messages.ts";
 import { Icon } from "../../ui/Icon.tsx";
 import { Pressable } from "../../ui/Pressable.tsx";
 import { ScrollPage } from "../../ui/ScrollPage.tsx";
@@ -33,11 +33,13 @@ export function SettingsPage(props: {
 
 export function Note(props: { readonly children: string; readonly tone?: "danger" }) {
   const theme = useTheme();
+  const rtl = useLocale() === "ar";
   return (
     <Text
       fontSize={14}
       color={props.tone === "danger" ? theme.danger : theme.secondary}
       numberOfLines={0}
+      textAlign={rtl && Platform.OS === "android" ? "end" : undefined}
       layout={{ paddingLeft: 4, paddingRight: 4 }}
     >
       {props.children}
@@ -52,10 +54,12 @@ function RowBody(props: {
   readonly trailing?: ReactNode;
 }) {
   const theme = useTheme();
+  const rtl = useLocale() === "ar";
+  const alignment = rtl && Platform.OS === "android" ? "end" : undefined;
   return (
     <View
       layout={{
-        flexDirection: "row",
+        flexDirection: rtl ? "row-reverse" : "row",
         alignItems: "center",
         gap: 14,
         minHeight: 48,
@@ -70,11 +74,12 @@ function RowBody(props: {
           fontSize={17}
           color={props.disabled === true ? theme.tertiary : theme.foreground}
           numberOfLines={0}
+          textAlign={alignment}
         >
           {props.title}
         </Text>
         {props.description === undefined ? null : (
-          <Text fontSize={14} color={theme.muted} numberOfLines={0}>
+          <Text fontSize={14} color={theme.muted} numberOfLines={0} textAlign={alignment}>
             {props.description}
           </Text>
         )}
@@ -117,11 +122,13 @@ export function SwitchGlyph(props: {
   readonly classic?: boolean;
 }) {
   const theme = useTheme();
+  const rtl = useLocale() === "ar";
   const classic = props.classic === true || Platform.OS !== "ios";
   const width = classic ? 51 : 63;
   const height = classic ? 31 : 28;
   const thumbWidth = classic ? 27 : 39;
   const thumbHeight = classic ? 27 : 24;
+  const thumbAtEnd = rtl ? !props.on : props.on;
   return (
     <View
       layout={{
@@ -130,7 +137,7 @@ export function SwitchGlyph(props: {
         paddingLeft: 2,
         paddingRight: 2,
         justifyContent: "center",
-        alignItems: props.on ? "flex-end" : "flex-start",
+        alignItems: thumbAtEnd ? "flex-end" : "flex-start",
       }}
       style={{
         // UISwitch's off track is the system fill, not a border color.

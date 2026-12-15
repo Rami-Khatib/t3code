@@ -2,6 +2,7 @@ export const SYSTEM_LANGUAGE = "system";
 
 // Shown in their own language so a user can find theirs from any UI language.
 const NATIVE_LANGUAGE_NAMES: Readonly<Record<string, string>> = {
+  ar: "العربية",
   en: "English",
   de: "Deutsch",
   es: "Español",

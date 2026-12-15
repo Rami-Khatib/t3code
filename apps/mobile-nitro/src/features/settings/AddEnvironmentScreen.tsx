@@ -3,12 +3,13 @@ import { hasRelayRoute } from "@t3tools/client-runtime/connection";
 import { runAtomCommand } from "@t3tools/client-runtime/state/runtime";
 import * as Cause from "effect/Cause";
 import { msg } from "gt-i18n";
+import { Platform } from "nitro-ui-core";
 import { useEffect, useRef, useState } from "react";
 import { useNavigation, useRoute } from "nitro-ui-navigation";
 import type { StackNavigationProp } from "nitro-ui-navigation";
 import { Text, TextInput, View } from "nitro-ui-renderer";
 
-import { m as mNow, useMessages } from "../../i18n/messages.ts";
+import { m as mNow, useLocale, useMessages } from "../../i18n/messages.ts";
 import { t3Platform } from "../../platform/native.ts";
 import type { SettingsRoutes } from "../../routes.ts";
 import { cloudAccountAtom, cloudAccountLoadedAtom } from "../../state/cloud.ts";
@@ -40,6 +41,7 @@ function firstError(cause: Cause.Cause<unknown>): string {
 export function AddEnvironmentScreen() {
   const theme = useTheme();
   const m = useMessages();
+  const rtl = useLocale() === "ar";
   const navigation = useNavigation<StackNavigationProp<SettingsRoutes>>();
   const mountedRef = useRef(true);
   useEffect(() => {
@@ -278,7 +280,10 @@ export function AddEnvironmentScreen() {
               defaultValue={host}
               onChange={onHostChange}
             />
-            <View layout={{ height: 1, marginLeft: 16 }} style={{ background: theme.separator }} />
+            <View
+              layout={rtl ? { height: 1, marginRight: 16 } : { height: 1, marginLeft: 16 }}
+              style={{ background: theme.separator }}
+            />
             <PairingInputRow
               key={`code:${fieldsKey}`}
               label={m(msg({ context: "pairing code field" })`Code`)}
@@ -295,6 +300,7 @@ export function AddEnvironmentScreen() {
             lineHeight={20}
             color={error === null ? theme.secondary : theme.danger}
             numberOfLines={0}
+            textAlign={rtl && Platform.OS === "android" ? "end" : undefined}
             layout={{ paddingLeft: 16, paddingRight: 16 }}
           >
             {error ??
@@ -320,18 +326,24 @@ function PairingInputRow(props: {
   readonly onChange: (value: string) => void;
 }) {
   const theme = useTheme();
+  const rtl = useLocale() === "ar";
   return (
     <View
       layout={{
         minHeight: 48,
-        flexDirection: "row",
+        flexDirection: rtl ? "row-reverse" : "row",
         alignItems: "center",
         gap: 12,
         paddingLeft: 16,
         paddingRight: 16,
       }}
     >
-      <Text fontSize={16} color={theme.secondary} layout={{ width: 80 }}>
+      <Text
+        fontSize={16}
+        color={theme.secondary}
+        textAlign={rtl && Platform.OS === "android" ? "end" : undefined}
+        layout={{ width: 80 }}
+      >
         {props.label}
       </Text>
       <TextInput

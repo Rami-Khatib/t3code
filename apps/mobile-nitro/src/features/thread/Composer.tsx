@@ -146,7 +146,7 @@ import {
   FOLLOW_UP_ACTION_SUBTITLE,
 } from "./sendPresentation.ts";
 import { resolveComposerSendPresentation } from "./sendPresentation.ts";
-import { useFormattingLocale, useMessages } from "../../i18n/messages.ts";
+import { useFormattingLocale, useLocale, useMessages } from "../../i18n/messages.ts";
 import { useThreadContentInsets } from "./embedWidth.ts";
 
 // apps/mobile's composer: a 44 pt row in a pill (48 pt on phone, 62 pt / r31 on iPad split).
@@ -574,6 +574,8 @@ export function Composer(props: {
   const theme = useTheme();
   const { uiFonts } = useAppearanceTypography();
   const m = useMessages();
+  const rtl = useLocale() === "ar";
+  const rowDirection = rtl ? "row-reverse" : "row";
   const sides = useThreadContentInsets();
   const splitExpanded = useIsSplitExpanded();
   const chromePosture = useIOSChromePosture();
@@ -1331,11 +1333,11 @@ export function Composer(props: {
       {queuedEdit === null ? null : (
         <View
           layout={{
-            flexDirection: "row",
+            flexDirection: rowDirection,
             alignItems: "center",
             gap: 8,
-            paddingLeft: 16,
-            paddingRight: 8,
+            paddingLeft: rtl ? 8 : 16,
+            paddingRight: rtl ? 16 : 8,
           }}
         >
           <Icon name="pencil" size={12} color={theme.muted} />
@@ -1343,6 +1345,7 @@ export function Composer(props: {
             fontSize={12}
             color={theme.muted}
             numberOfLines={1}
+            textAlign={rtl && Platform.OS === "android" ? "end" : undefined}
             iosRenderer="core-text"
             layout={{ flex: 1 }}
           >
@@ -1445,7 +1448,7 @@ export function Composer(props: {
             paddingBottom: rowPaddingVertical,
           }}
         >
-          <View layout={{ flexDirection: "row", alignItems: "flex-end", gap: 2 }}>
+          <View layout={{ flexDirection: rowDirection, alignItems: "flex-end", gap: 2 }}>
             {expanded ? null : attachButton}
             <View
               layout={{
@@ -1455,8 +1458,8 @@ export function Composer(props: {
                 minWidth: expanded || attachments.length > 0 || compactControl !== null ? 0 : "40%",
                 height: editorHeight,
                 // apps/mobile's inline editor starts 4 pt after the attach button.
-                marginLeft: expanded ? EXPANDED_TEXT_INSET - rowPadding : 2,
-                marginRight: expanded ? EXPANDED_TEXT_INSET - rowPadding : 0,
+                marginLeft: expanded ? EXPANDED_TEXT_INSET - rowPadding : rtl ? 0 : 2,
+                marginRight: expanded ? EXPANDED_TEXT_INSET - rowPadding : rtl ? 2 : 0,
               }}
             >
               <ComposerEditor
@@ -1582,7 +1585,7 @@ export function Composer(props: {
             )}
           </View>
           {expanded ? (
-            <View layout={{ flexDirection: "row", alignItems: "center", gap: 2 }}>
+            <View layout={{ flexDirection: rowDirection, alignItems: "center", gap: 2 }}>
               {attachButton}
               {trailingControls}
             </View>

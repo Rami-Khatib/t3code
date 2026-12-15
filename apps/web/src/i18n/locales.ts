@@ -5,6 +5,10 @@ import gtConfig from "../../gt.config.json";
 export const DEFAULT_LOCALE = gtConfig.defaultLocale;
 export const SUPPORTED_LOCALES: ReadonlyArray<string> = [DEFAULT_LOCALE, ...gtConfig.locales];
 
+export function getWebLocaleDirection(locale: string): "rtl" | "ltr" {
+  return locale === "ar" ? "rtl" : "ltr";
+}
+
 export function resolveWebLocaleSelection(
   language: string,
   browserLocales: ReadonlyArray<string>,

@@ -56,7 +56,7 @@ import { Platform } from "nitro-ui-core";
 import { Text, View } from "nitro-ui-renderer";
 
 import { useSecondClock } from "../../lib/useSecondClock.ts";
-import { type MessageResolver, useMessages } from "../../i18n/messages.ts";
+import { type MessageResolver, useLocale, useMessages } from "../../i18n/messages.ts";
 import { selectSplitDetail, useSplitRole } from "../../navigation/splitView.ts";
 import type { DetailRoutes } from "../../routes.ts";
 import { beginNewChat, updateNewChat } from "../../state/newChat.ts";
@@ -151,6 +151,7 @@ const SIDEBAR_FOLDER_ROW_LAYOUT = {
   paddingRight: 10.5,
 } as const;
 const TOP_ROW_LAYOUT = { flexDirection: "row" as const, alignItems: "flex-start" as const, gap: 8 };
+const RTL_TOP_ROW_LAYOUT = { ...TOP_ROW_LAYOUT, flexDirection: "row-reverse" as const };
 const PROJECT_ICON_WRAP_LAYOUT = { height: TITLE_LINE_HEIGHT, justifyContent: "center" as const };
 const FLEX_ONE_LAYOUT = { flex: 1 } as const;
 const CARD_TITLE_LAYOUT = { ...FLEX_ONE_LAYOUT, ...TITLE_TEXT_LAYOUT };
@@ -201,6 +202,17 @@ const SUB_ROW_FLUSH_LAYOUT = {
 };
 const SEARCH_INSET_LAYOUT = { marginTop: 4, paddingLeft: TITLE_INSET } as const;
 const SEARCH_FLUSH_LAYOUT = { marginTop: 4, paddingLeft: 0 } as const;
+const RTL_SUB_ROW_INSET_LAYOUT = {
+  ...SUB_ROW_FLUSH_LAYOUT,
+  flexDirection: "row-reverse" as const,
+  paddingRight: TITLE_INSET,
+};
+const RTL_SUB_ROW_FLUSH_LAYOUT = { ...SUB_ROW_FLUSH_LAYOUT, flexDirection: "row-reverse" as const };
+const RTL_SEARCH_INSET_LAYOUT = { ...SEARCH_FLUSH_LAYOUT, paddingRight: TITLE_INSET } as const;
+const SUB_ROW_LAYOUTS = {
+  ltr: { inset: SUB_ROW_INSET_LAYOUT, flush: SUB_ROW_FLUSH_LAYOUT },
+  rtl: { inset: RTL_SUB_ROW_INSET_LAYOUT, flush: RTL_SUB_ROW_FLUSH_LAYOUT },
+} as const;
 const HISTORY_ICON_LAYOUT = { marginRight: -4 } as const;
 const PROVIDER_NAME_LAYOUT = { marginLeft: 6, maxWidth: 140 } as const;
 const DIVIDER_LAYOUT = { height: 1, marginLeft: 20 } as const;
@@ -943,11 +955,16 @@ function renderStatusControl(input: {
  * The card in the default layout, the one nearly every row draws: the same lines as
  * threadCardLines gives that layout, with views that stay mounted as the status changes.
  */
-function defaultThreadCard(
-  props: ThreadCardProps & { readonly live: ThreadCardLive },
-  theme: Theme,
-  m: MessageResolver,
+function DefaultThreadCard(
+  props: ThreadCardProps & {
+    readonly live: ThreadCardLive;
+    readonly theme: Theme;
+    readonly m: MessageResolver;
+  },
 ) {
+  const rtl = useLocale() === "ar";
+  const { theme, m } = props;
+  const subRow = SUB_ROW_LAYOUTS[rtl ? "rtl" : "ltr"];
   const { thread, context, live } = props;
   const card = threadCardStatus(thread, props.wokeAt, context.selected, context.syncing);
   const pr = threadPrBadge(thread);
@@ -959,7 +976,7 @@ function defaultThreadCard(
   const error = threadCardError(thread, card.status, theme, tone);
   return (
     <>
-      <View layout={TOP_ROW_LAYOUT}>
+      <View layout={rtl ? RTL_TOP_ROW_LAYOUT : TOP_ROW_LAYOUT}>
         {project === null ? null : (
           <View layout={PROJECT_ICON_WRAP_LAYOUT}>
             <ProjectFavicon
@@ -981,6 +998,7 @@ function defaultThreadCard(
           lineHeight={TITLE_LINE_HEIGHT}
           fontWeight={card.recede ? "regular" : "medium"}
           color={tone.foreground}
+          textAlign={rtl && Platform.OS === "android" ? "end" : undefined}
           numberOfLines={2}
           layout={CARD_TITLE_LAYOUT}
           style={
@@ -1015,7 +1033,15 @@ function defaultThreadCard(
         </View>
       </View>
       {context.searchMatch === undefined ? null : (
-        <View layout={project === null ? SEARCH_FLUSH_LAYOUT : SEARCH_INSET_LAYOUT}>
+        <View
+          layout={
+            project === null
+              ? SEARCH_FLUSH_LAYOUT
+              : rtl
+                ? RTL_SEARCH_INSET_LAYOUT
+                : SEARCH_INSET_LAYOUT
+          }
+        >
           <SearchMatchExcerpt
             match={context.searchMatch}
             query={context.searchQuery}
@@ -1025,7 +1051,7 @@ function defaultThreadCard(
           />
         </View>
       )}
-      <View layout={project === null ? SUB_ROW_FLUSH_LAYOUT : SUB_ROW_INSET_LAYOUT}>
+      <View layout={project === null ? subRow.flush : subRow.inset}>
         {error !== null ? (
           <Text
             fontSize={13}
@@ -1136,6 +1162,7 @@ export function threadRowsEqual(left: ThreadRowData, right: ThreadRowData): bool
 }
 
 function ThreadListRowView(props: ThreadRowData) {
+  const rtl = useLocale() === "ar";
   const theme = useTheme();
   const rowStyles = themeRowStyles(theme);
   const m = useMessages();
@@ -1458,6 +1485,17 @@ function ThreadListRowView(props: ThreadRowData) {
     context.syncing === true &&
     (folderCard?.syncDimmed ?? resolveThreadListV2RowStatus(thread) === "ready");
   const syncStyle = syncDimmed ? OPACITY_SYNC_STYLE : OPACITY_FULL_STYLE;
+  const cardProps = {
+    thread,
+    wokeAt: item.item.wokeAt,
+    pinned: item.item.pinned,
+    hasQueuedMessages: item.hasQueuedMessages,
+    timeLabel: item.timeLabel,
+    context,
+    tone,
+    live,
+    outline,
+  };
   const usesCustomLayout =
     variant === "card" &&
     !isDefaultSidebarRowLayout(context.rowLayout, MOBILE_DEFAULT_STORED_LAYOUT);
@@ -1465,7 +1503,7 @@ function ThreadListRowView(props: ThreadRowData) {
     variant !== "card" &&
     firstIssue !== undefined &&
     !context.rowLayout.hidden.some((token) => token.id === "issues");
-  const cardLayout = outline
+  const baseCardLayout = outline
     ? sidebarPane
       ? SIDEBAR_OUTLINE_CONTAINER_LAYOUT
       : OUTLINE_CONTAINER_LAYOUT
@@ -1474,6 +1512,21 @@ function ThreadListRowView(props: ThreadRowData) {
         ? SIDEBAR_CARD_CONTAINER_LAYOUT
         : CARD_CONTAINER_LAYOUT
       : null;
+  const cardLayout =
+    rtl && outline && baseCardLayout
+      ? {
+          ...baseCardLayout,
+          paddingLeft: baseCardLayout.paddingRight,
+          paddingRight: baseCardLayout.paddingLeft,
+        }
+      : baseCardLayout;
+  const slimLayout = inFolder
+    ? sidebarPane
+      ? SIDEBAR_FOLDER_ROW_LAYOUT
+      : FOLDER_ROW_LAYOUT
+    : sidebarPane
+      ? SIDEBAR_SLIM_CONTAINER_LAYOUT
+      : SLIM_CONTAINER_LAYOUT;
   const body =
     cardLayout !== null ? (
       <>
@@ -1483,25 +1536,18 @@ function ThreadListRowView(props: ThreadRowData) {
             fontWeight="medium"
             color={tone.muted}
             numberOfLines={1}
-            layout={OUTLINE_HEADING_LAYOUT}
+            textAlign={rtl && Platform.OS === "android" ? "end" : undefined}
+            layout={
+              rtl ? { marginRight: -OUTLINE_INDENT, marginBottom: 8 } : OUTLINE_HEADING_LAYOUT
+            }
           >
             {outline.heading}
           </Text>
         ) : null}
-        {(usesCustomLayout || outline ? threadCardLines : defaultThreadCard)(
-          {
-            thread,
-            wokeAt: item.item.wokeAt,
-            pinned: item.item.pinned,
-            hasQueuedMessages: item.hasQueuedMessages,
-            timeLabel: item.timeLabel,
-            context,
-            tone,
-            live,
-            outline,
-          },
-          theme,
-          m,
+        {usesCustomLayout || outline ? (
+          threadCardLines(cardProps, theme, m)
+        ) : (
+          <DefaultThreadCard {...cardProps} theme={theme} m={m} />
         )}
         {outline && snoozedRow && item.snoozeWakeLabelText ? (
           <Text fontSize={13} color={tone.muted}>
@@ -1512,13 +1558,14 @@ function ThreadListRowView(props: ThreadRowData) {
     ) : (
       <View
         layout={
-          inFolder
-            ? sidebarPane
-              ? SIDEBAR_FOLDER_ROW_LAYOUT
-              : FOLDER_ROW_LAYOUT
-            : sidebarPane
-              ? SIDEBAR_SLIM_CONTAINER_LAYOUT
-              : SLIM_CONTAINER_LAYOUT
+          rtl
+            ? {
+                ...slimLayout,
+                flexDirection: "row-reverse",
+                paddingLeft: slimLayout.paddingRight,
+                paddingRight: slimLayout.paddingLeft,
+              }
+            : slimLayout
         }
         style={syncStyle}
       >
@@ -1543,6 +1590,7 @@ function ThreadListRowView(props: ThreadRowData) {
             lineHeight={TITLE_LINE_HEIGHT}
             fontWeight={inFolder && !folderCard?.recede ? "medium" : "regular"}
             color={tone.status ?? (inFolder ? tone.foreground : tone.muted)}
+            textAlign={rtl && Platform.OS === "android" ? "end" : undefined}
             numberOfLines={1}
             iosRenderer="core-text"
             style={regenerating || folderCard?.fade ? OPACITY_DIM_STYLE : OPACITY_FULL_STYLE}
@@ -1607,7 +1655,11 @@ function ThreadListRowView(props: ThreadRowData) {
   const bodyWithSelection =
     selectionMode && cardLayout ? (
       <View layout={cardLayout} style={syncStyle}>
-        <View layout={SELECTION_WRAP_LAYOUT}>
+        <View
+          layout={
+            rtl ? { ...SELECTION_WRAP_LAYOUT, flexDirection: "row-reverse" } : SELECTION_WRAP_LAYOUT
+          }
+        >
           <View layout={SELECTION_CHECKBOX_WRAP_LAYOUT}>{selectionCheckbox}</View>
           <View layout={FLEX_ONE_LAYOUT}>{body}</View>
         </View>
